@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Панель — Передвижник</title>
+  <link href="https://fonts.bunny.net/css?family=unbounded:400,600,700|mulish:300,400,500,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f0f; --bg2: #181818; --bg3: #222; --card: #1c1c1c;
+      --border: #2e2e2e; --text: #f0f0f0; --text2: #888; --text3: #444;
+      --accent: #4a90e2; --success: #55c57a; --danger: #e25555; --warn: #e2a055;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Mulish', sans-serif; min-height: 100vh; }
+
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px 32px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+    .login-title { font-family: 'Unbounded', sans-serif; font-size: 20px; font-weight: 700; }
+    .login-sub { font-size: 13px; color: var(--text2); }
+
+    #dashboard { display: none; }
+    .topbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; }
+    .topbar-title { font-family: 'Unbounded', sans-serif; font-size: 15px; font-weight: 700; }
+    .logout-link { background: none; border: 1px solid var(--border); color: var(--text2); font-family: 'Mulish', sans-serif; font-size: 13px; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .logout-link:hover { border-color: var(--danger); color: var(--danger); }
+
+    .main-content { padding: 32px; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; }
+    .stat-card-label { font-size: 12px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .stat-card-value { font-family: 'Unbounded', sans-serif; font-size: 32px; font-weight: 700; }
+    .stat-card-value.green { color: var(--success); }
+    .stat-card-value.blue { color: var(--accent); }
+    .stat-card-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+    .section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .section-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .section-header-title { font-family: 'Unbounded', sans-serif; font-size: 14px; font-weight: 700; }
+
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th { padding: 12px 24px; text-align: left; font-size: 11px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+    .data-table td { padding: 14px 24px; font-size: 14px; border-bottom: 1px solid var(--bg3); }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: var(--bg3); }
+    .empty-row td { text-align: center; color: var(--text2); padding: 40px !important; }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge.active { background: rgba(85,197,122,0.15); color: var(--success); }
+    .badge.done { background: rgba(74,144,226,0.15); color: var(--accent); }
+    .badge.mc { background: rgba(226,160,85,0.15); color: var(--warn); }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab { padding: 14px 20px; font-size: 13px; font-weight: 600; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.2s, border-color 0.2s; }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .setting-item { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .setting-item:last-child { border-bottom: none; }
+    .setting-label { font-size: 14px; font-weight: 500; }
+    .setting-sub { font-size: 12px; color: var(--text2); margin-top: 3px; }
+    .setting-input { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'Mulish', sans-serif; font-size: 14px; padding: 8px 12px; width: 100px; text-align: center; }
+    .setting-input:focus { outline: none; border-color: var(--accent); }
+
+    .schedule-form { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+    .schedule-row { background: var(--bg3); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+    .schedule-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .schedule-row-bottom { display: flex; gap: 10px; align-items: center; }
+    .schedule-code-badge { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700; color: var(--accent); letter-spacing: 3px; }
+    .sch-input { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'Mulish', sans-serif; font-size: 13px; padding: 10px 12px; width: 100%; }
+    .sch-input:focus { outline: none; border-color: var(--accent); }
+    .sch-code { font-family: 'Unbounded', sans-serif; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; text-align: center; }
+
+    .btn { padding: 10px 20px; border-radius: 10px; border: none; font-family: 'Mulish', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-danger { background: rgba(226,85,85,0.15); color: var(--danger); border: 1px solid rgba(226,85,85,0.3); }
+    .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+
+    .input-field { width: 100%; padding: 14px 16px; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Mulish', sans-serif; font-size: 15px; outline: none; }
+    .input-field:focus { border-color: var(--accent); }
+    .error-msg { font-size: 12px; color: var(--danger); }
+
+    .qr-section { padding: 24px; display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+    .qr-box { background: white; padding: 16px; border-radius: 12px; display: inline-flex; }
+    .qr-info { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+
+    .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 768px) {
+      .main-content { padding: 16px; }
+      .topbar { padding: 14px 16px; }
+      .schedule-row { grid-template-columns: 1fr 1fr; }
+      .data-table th:nth-child(n+4), .data-table td:nth-child(n+4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div>
+      <div class="login-title">Панель управления</div>
+      <div class="login-sub">Арт пространство Передвижника</div>
+    </div>
+    <input class="input-field" id="admin-password" type="password" placeholder="Пароль администратора">
+    <div class="error-msg" id="admin-error"></div>
+    <button class="btn btn-primary" onclick="adminLogin()" style="width:100%;padding:14px;">Войти</button>
+  </div>
+</div>
+
+<div id="dashboard">
+  <div class="topbar">
+    <div class="topbar-title">Передвижник — Панель</div>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <span style="font-size:13px;color:var(--text2)" id="admin-date"></span>
+      <button class="logout-link" onclick="adminLogout()">Выйти</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><div class="stat-card-label">Загрузка...</div><div class="stat-card-value">—</div></div>
+    </div>
+
+    <div class="section">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'visits')">Посещения</div>
+        <div class="tab" onclick="switchTab(this,'users')">Пользователи</div>
+        <div class="tab" onclick="switchTab(this,'schedule')">Расписание МК</div>
+        <div class="tab" onclick="switchTab(this,'settings')">Настройки</div>
+        <div class="tab" onclick="switchTab(this,'qr')">QR-код</div>
+      </div>
+
+      <div class="tab-content active" id="tab-visits">
+        <div class="section-header">
+          <div class="section-header-title">Журнал посещений</div>
+          <button class="btn btn-secondary" onclick="exportCSV()">Экспорт CSV</button>
+        </div>
+        <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Посетитель</th><th>Телефон</th><th>Дата</th><th>Приход</th><th>Статус</th><th>Тип</th></tr></thead><tbody id="visits-tbody"><tr class="empty-row"><td colspan="6">Загрузка...</td></tr></tbody></table></div>
+      </div>
+
+      <div class="tab-content" id="tab-users">
+        <div class="section-header"><div class="section-header-title">Пользователи</div></div>
+        <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>ФИО</th><th>Почта</th><th>Телефон</th><th>VK</th><th>Регистрация</th></tr></thead><tbody id="users-tbody"><tr class="empty-row"><td colspan="5">Загрузка...</td></tr></tbody></table></div>
+      </div>
+
+      <div class="tab-content" id="tab-schedule">
+        <div class="section-header">
+          <div class="section-header-title">Расписание мастер-классов</div>
+          <button class="btn btn-primary" onclick="addRow()">+ Добавить</button>
+        </div>
+        <div class="schedule-form" id="schedule-list"></div>
+        <div style="padding:0 24px 20px;display:flex;gap:12px;">
+          <button class="btn btn-primary" onclick="saveSchedule()">Сохранить</button>
+          <span id="schedule-status" style="font-size:13px;color:var(--text2);align-self:center;"></span>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-settings">
+        <div class="section-header">
+          <div class="section-header-title">Настройки лимитов</div>
+          <button class="btn btn-primary" onclick="saveSettings()">Сохранить</button>
+        </div>
+        <div class="setting-item">
+          <div><div class="setting-label">Дней в неделю</div><div class="setting-sub">Сколько дней можно прийти</div></div>
+          <input class="setting-input" type="number" id="set-days" min="1" max="7" value="3">
+        </div>
+        <div class="setting-item">
+          <div><div class="setting-label">Часов за сессию</div><div class="setting-sub">Длительность одного посещения</div></div>
+          <input class="setting-input" type="number" id="set-hours" min="1" max="12" value="5">
+        </div>
+        <div class="setting-item">
+          <div><div class="setting-label">Предупреждение (мин)</div><div class="setting-sub">За сколько минут уведомить</div></div>
+          <input class="setting-input" type="number" id="set-warn" min="5" max="60" value="30">
+        </div>
+        <div class="setting-item">
+          <div><div class="setting-label">Новый пароль</div><div class="setting-sub">Оставь пустым если не менять</div></div>
+          <input class="setting-input" type="password" id="set-pass" placeholder="Новый пароль">
+        </div>
+        <div style="padding:20px 24px;">
+          <span id="settings-status" style="font-size:13px;color:var(--success);"></span>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-qr">
+        <div class="section-header">
+          <div class="section-header-title">QR-код для входа</div>
+          <button class="btn btn-secondary" onclick="window.print()">Распечатать</button>
+        </div>
+        <div class="qr-section">
+          <div class="qr-box" id="qr-container"></div>
+          <div class="qr-info">
+            <div style="font-size:14px;font-weight:600;">Распечатай и повесь на входе</div>
+            <div style="font-size:13px;color:var(--text2);">Посетитель сканирует через кнопку «Я тут!» в приложении.</div>
+            <div style="font-family:'Unbounded',sans-serif;font-size:12px;letter-spacing:2px;color:var(--text2)" id="qr-code-text"></div>
+            <button class="btn btn-secondary" onclick="regenerateQR()" style="width:fit-content;">Обновить QR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwUYraWg7FDMrs-5caVymSYVMNc2oTZcDLuMweuXK2qRmrj200M2JtjcQaAt58z2N4GsQ/exec';
+const ADMIN_PASS_KEY = 'pv_admin_pass';
+const DEFAULT_PASS = 'admin123';
+
+let allVisits = [];
+let allUsers = [];
+let scheduleRows = [];
+
+async function apiPost(data) {
+  const res = await fetch(API, { method: 'POST', body: JSON.stringify(data) });
+  return res.json();
+}
+
+// AUTH
+window.addEventListener('load', () => {
+  if (localStorage.getItem('pv_admin_ok')) {
+    showDashboard();
+  }
+  document.getElementById('admin-password').addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
+});
+
+function adminLogin() {
+  const pass = document.getElementById('admin-password').value;
+  const stored = localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_PASS;
+  if (pass !== stored) { document.getElementById('admin-error').textContent = 'Неверный пароль'; return; }
+  localStorage.setItem('pv_admin_ok', '1');
+  showDashboard();
+}
+
+function adminLogout() {
+  localStorage.removeItem('pv_admin_ok');
+  location.reload();
+}
+
+function showDashboard() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('admin-date').textContent = new Date().toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' });
+  loadAllData();
+}
+
+// DATA
+async function loadAllData() {
+  try {
+    // Читаем данные напрямую из таблицы через getVisits для всех пользователей
+    // Для этого сделаем простой GET запрос
+    const [visitsRes, schedRes] = await Promise.all([
+      fetch(API + '?action=getAllVisits').then(r => r.json()).catch(() => ({ visits: [] })),
+      fetch(API + '?action=getSchedule').then(r => r.json()).catch(() => ({ schedule: [] }))
+    ]);
+
+    allVisits = visitsRes.visits || [];
+    scheduleRows = schedRes.schedule || [];
+
+    renderStats();
+    renderVisits();
+    renderScheduleList();
+    renderQR();
+
+    // Загружаем юзеров отдельно
+    loadUsers();
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+async function loadUsers() {
+  try {
+    const res = await fetch(API + '?action=getUsers').then(r => r.json());
+    allUsers = res.users || [];
+    renderUsers();
+  } catch(e) {}
+}
+
+function renderStats() {
+  const now = new Date();
+  const today = now.toDateString();
+  const activeNow = allVisits.filter(v => v.active).length;
+  const todayV = allVisits.filter(v => new Date(v.checkinTime).toDateString() === today).length;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-card-label">Сейчас в пространстве</div><div class="stat-card-value green">${activeNow}</div><div class="stat-card-sub">активных сессий</div></div>
+    <div class="stat-card"><div class="stat-card-label">Посещений сегодня</div><div class="stat-card-value blue">${todayV}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Всего посещений</div><div class="stat-card-value">${allVisits.length}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Пользователей</div><div class="stat-card-value">${allUsers.length}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Мастер-классов</div><div class="stat-card-value">${allVisits.filter(v=>v.type==='masterclass').length}</div></div>
+  `;
+}
+
+function renderVisits() {
+  const tbody = document.getElementById('visits-tbody');
+  if (!allVisits.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Нет посещений</td></tr>'; return; }
+  tbody.innerHTML = [...allVisits].reverse().map(v => {
+    const d = new Date(v.checkinTime);
+    return `<tr>
+      <td><b>${v.userName||'—'}</b><br><span style="color:var(--text2);font-size:12px">${v.userEmail||''}</span></td>
+      <td>${v.userPhone||'—'}</td>
+      <td>${d.toLocaleDateString('ru-RU')}</td>
+      <td>${d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</td>
+      <td>${v.active ? '<span class="badge active">Активен</span>' : '<span class="badge done">Завершён</span>'}</td>
+      <td>${v.type==='masterclass'?'<span class="badge mc">МК</span>':'Обычный'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderUsers() {
+  const tbody = document.getElementById('users-tbody');
+  if (!allUsers.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Нет пользователей</td></tr>'; return; }
+  tbody.innerHTML = allUsers.map(u => `<tr>
+    <td><b>${u.fio}</b></td>
+    <td>${u.email}</td>
+    <td>${u.phone}</td>
+    <td>${u.vk?`<a href="${u.vk}" target="_blank" style="color:var(--accent)">${u.vk.replace('https://vk.com/','@')}</a>`:'—'}</td>
+    <td style="color:var(--text2)">${u.createdAt ? new Date(u.createdAt).toLocaleDateString('ru-RU') : '—'}</td>
+  </tr>`).join('');
+}
+
+function renderScheduleList() {
+  const el = document.getElementById('schedule-list');
+  if (!scheduleRows.length) {
+    el.innerHTML = '<div style="color:var(--text2);font-size:14px;padding:8px 0;">Расписание пустое. Нажми «+ Добавить»</div>';
+    return;
+  }
+  el.innerHTML = scheduleRows.map((s, i) => {
+    if (!s.code) scheduleRows[i].code = genCode();
+    const code = scheduleRows[i].code;
+    return `<div style="background:var(--bg3);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <input class="sch-input" placeholder="Название мастер-класса" value="${s.name||''}" oninput="scheduleRows[${i}].name=this.value" style="font-weight:600;font-size:14px;flex:1;">
+        <button class="btn btn-danger" style="padding:6px 14px;flex-shrink:0;" onclick="removeRow(${i})">Удалить</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Дата</div>
+          <input class="sch-input" type="date" value="${s.date||''}" oninput="scheduleRows[${i}].date=this.value">
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Начало</div>
+          <input class="sch-input" type="time" value="${s.startTime||''}" oninput="scheduleRows[${i}].startTime=this.value">
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;">Конец</div>
+          <input class="sch-input" type="time" value="${s.endTime||''}" oninput="scheduleRows[${i}].endTime=this.value">
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg2);border-radius:10px;padding:14px 16px;">
+        <div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Код для посетителей</div>
+          <div style="font-family:'Unbounded',sans-serif;font-size:24px;font-weight:700;color:var(--accent);letter-spacing:4px;">${code}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Длительность</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input class="sch-input" type="number" value="${s.durationHours||2}" min="1" max="8" oninput="scheduleRows[${i}].durationHours=+this.value" style="width:60px;text-align:center;">
+            <span style="color:var(--text2);font-size:13px;">ч.</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+function addRow() {
+  scheduleRows.push({ name:'', date:'', startTime:'', endTime:'', code: genCode(), durationHours: 2 });
+  renderScheduleList();
+}
+
+function removeRow(i) { scheduleRows.splice(i,1); renderScheduleList(); }
+
+function genCode() {
+  return Array.from({length:6}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+}
+
+async function saveSchedule() {
+  const statusEl = document.getElementById('schedule-status');
+  statusEl.textContent = 'Сохраняю...';
+  try {
+    const res = await apiPost({ action: 'saveSchedule', schedule: scheduleRows });
+    statusEl.textContent = res.ok ? '✓ Сохранено' : 'Ошибка';
+    setTimeout(() => statusEl.textContent = '', 3000);
+  } catch(e) {
+    statusEl.textContent = 'Нет соединения';
+  }
+}
+
+function saveSettings() {
+  const days = document.getElementById('set-days').value;
+  const hours = document.getElementById('set-hours').value;
+  const warn = document.getElementById('set-warn').value;
+  const pass = document.getElementById('set-pass').value;
+
+  localStorage.setItem('pv_settings_cache', JSON.stringify({ days, hours, warn }));
+  if (pass.length >= 4) { localStorage.setItem(ADMIN_PASS_KEY, pass); document.getElementById('set-pass').value = ''; }
+
+  document.getElementById('settings-status').textContent = '✓ Сохранено локально. Лимиты применятся при следующем входе пользователей.';
+  setTimeout(() => document.getElementById('settings-status').textContent = '', 4000);
+}
+
+// QR
+function renderQR() {
+  const code = localStorage.getItem('pv_qr_code') || 'PEREDVIZHNIK_CHECKIN_2024';
+  document.getElementById('qr-code-text').textContent = code;
+  const container = document.getElementById('qr-container');
+  container.innerHTML = '';
+  new QRCode(container, { text: code, width: 200, height: 200, colorDark: '#000', colorLight: '#fff', correctLevel: QRCode.CorrectLevel.H });
+}
+
+function regenerateQR() {
+  if (!confirm('Сгенерировать новый QR? Старый перестанет работать — нужно будет обновить index.html.')) return;
+  const code = 'PV_' + Date.now().toString(36).toUpperCase();
+  localStorage.setItem('pv_qr_code', code);
+  renderQR();
+  alert('Новый QR создан. Не забудь обновить константу VALID_QR в index.html на: ' + code);
+}
+
+function exportCSV() {
+  const rows = [['ФИО','Почта','Телефон','Дата','Приход','Тип','Статус']];
+  allVisits.forEach(v => {
+    const d = new Date(v.checkinTime);
+    rows.push([v.userName||'',v.userEmail||'',v.userPhone||'',d.toLocaleDateString('ru-RU'),d.toLocaleTimeString('ru-RU'),v.type==='masterclass'?'МК':'Обычный',v.active?'Активен':'Завершён']);
+  });
+  const csv = rows.map(r => r.join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'}));
+  a.download = 'visits_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+function switchTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+</script>
+</body>
+</html>

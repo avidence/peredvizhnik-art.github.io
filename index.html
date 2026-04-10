@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Передвижник">
+  <meta name="theme-color" content="#181818">
+  <link rel="manifest" href="manifest.json">
+  <title>Арт пространство Передвижника</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+  <link href="https://fonts.bunny.net/css?family=unbounded:400,600,700|mulish:300,400,500,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #181818;
+      --bg2: #222222;
+      --bg3: #2e2e2e;
+      --card: #252525;
+      --border: #333333;
+      --text: #f0f0f0;
+      --text2: #aaaaaa;
+      --text3: #555555;
+      --accent: #4a90e2;
+      --accent2: #357abd;
+      --danger: #e25555;
+      --success: #55c57a;
+      --warn: #e2a055;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Mulish', sans-serif; overflow: hidden; user-select: none; }
+    #app { display: flex; flex-direction: column; height: 100%; max-width: 430px; margin: 0 auto; position: relative; }
+    .status-bar { height: env(safe-area-inset-top, 44px); background: var(--bg); flex-shrink: 0; }
+    .header { padding: 16px 24px 12px; flex-shrink: 0; }
+    .header-title { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 700; line-height: 1.35; }
+    .page { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 24px; display: none; flex-direction: column; }
+    .page.active { display: flex; }
+    .bottom-nav { flex-shrink: 0; padding: 12px 24px calc(env(safe-area-inset-bottom, 16px) + 12px); }
+    .nav-pill { background: var(--bg3); border-radius: 50px; display: flex; align-items: center; padding: 6px; gap: 4px; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 44px; cursor: pointer; transition: background 0.2s; font-size: 11px; font-weight: 600; color: var(--text3); }
+    .nav-item.active { background: var(--bg); color: var(--text); }
+    .nav-item svg { width: 20px; height: 20px; }
+
+    .home-welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-bottom: 20px; }
+    .welcome-title { font-family: 'Unbounded', sans-serif; font-size: 26px; font-weight: 700; text-align: center; line-height: 1.3; }
+
+    .btn-main { width: 100%; padding: 20px; border-radius: 50px; border: none; background: var(--bg3); color: var(--text); font-family: 'Mulish', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.15s, background 0.2s; text-align: center; }
+    .btn-main:active { transform: scale(0.97); }
+    .btn-main.primary { background: var(--accent); }
+    .btn-main.primary:active { background: var(--accent2); }
+    .btn-main:disabled { opacity: 0.4; pointer-events: none; }
+    .btn-text { background: none; border: none; color: var(--accent); font-family: 'Mulish', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+    .btn-link { background: none; border: none; color: var(--text3); font-family: 'Mulish', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; padding: 8px 0; text-align: center; }
+    .btn-link:active { opacity: 0.7; }
+
+    .timer-block { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: none; flex-direction: column; gap: 14px; }
+    .timer-block.visible { display: flex; }
+    .timer-header { display: flex; justify-content: space-between; align-items: center; }
+    .timer-label { font-size: 12px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .timer-status { font-size: 11px; font-weight: 700; color: var(--success); background: rgba(85,197,122,0.12); padding: 3px 10px; border-radius: 20px; }
+    .timer-status.warn { color: var(--warn); background: rgba(226,160,85,0.12); }
+    .timer-status.danger { color: var(--danger); background: rgba(226,85,85,0.12); }
+    .timer-time { font-family: 'Unbounded', sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+    .timer-time.warn { color: var(--warn); }
+    .timer-time.danger { color: var(--danger); }
+    .progress-bar { width: 100%; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--success); border-radius: 3px; transition: width 1s linear, background 0.5s; }
+    .progress-fill.warn { background: var(--warn); }
+    .progress-fill.danger { background: var(--danger); }
+    .timer-checkin-time { font-size: 12px; color: var(--text3); }
+
+    .week-limit-block { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: none; flex-direction: column; gap: 10px; }
+    .week-limit-block.visible { display: flex; }
+    .week-limit-label { font-size: 12px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .week-days { display: flex; gap: 8px; }
+    .week-day { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; }
+    .week-day.used { background: var(--accent); }
+    .week-limit-text { font-size: 13px; color: var(--text2); }
+    .week-limit-text span { color: var(--text); font-weight: 600; }
+
+    .limit-expired { width: 100%; background: rgba(226,85,85,0.08); border: 1px solid rgba(226,85,85,0.3); border-radius: var(--radius); padding: 20px; text-align: center; display: none; flex-direction: column; gap: 8px; }
+    .limit-expired.visible { display: flex; }
+    .limit-expired-icon { font-size: 32px; }
+    .limit-expired-title { font-family: 'Unbounded', sans-serif; font-size: 15px; font-weight: 700; color: var(--danger); }
+    .limit-expired-text { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    .modal-overlay.active { display: flex; }
+    .modal { background: var(--bg2); border-radius: var(--radius) var(--radius) 0 0; padding: 28px 24px calc(env(safe-area-inset-bottom, 20px) + 28px); width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 16px; animation: slideUp 0.3s ease; max-height: 90vh; overflow-y: auto; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-handle { width: 36px; height: 4px; background: var(--bg3); border-radius: 2px; margin: -12px auto 4px; flex-shrink: 0; }
+    .modal-title { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700; }
+    .modal-text { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+    .form-group { display: flex; flex-direction: column; gap: 10px; }
+    .input-field { width: 100%; padding: 16px 18px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'Mulish', sans-serif; font-size: 15px; outline: none; transition: border-color 0.2s; }
+    .input-field::placeholder { color: var(--text3); }
+    .input-field:focus { border-color: var(--accent); }
+    .consent-text { font-size: 11px; color: var(--text3); line-height: 1.6; text-align: center; }
+    .consent-text a { color: var(--accent); }
+    .error-msg { font-size: 12px; color: var(--danger); text-align: center; min-height: 16px; }
+
+    .account-page { padding-top: 8px; gap: 16px; }
+    .account-header { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
+    .account-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'Unbounded', sans-serif; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+    .account-name { font-family: 'Unbounded', sans-serif; font-size: 15px; font-weight: 700; }
+    .account-email { font-size: 13px; color: var(--text2); margin-top: 3px; }
+    .section-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 12px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stats-row { display: flex; gap: 12px; }
+    .stat-item { flex: 1; background: var(--bg3); border-radius: var(--radius-sm); padding: 14px; text-align: center; }
+    .stat-value { font-family: 'Unbounded', sans-serif; font-size: 22px; font-weight: 700; }
+    .stat-label { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+    .scanner-overlay { position: fixed; inset: 0; background: #000; z-index: 200; display: none; flex-direction: column; }
+    .scanner-overlay.active { display: flex; }
+    #qr-video { width: 100%; flex: 1; object-fit: cover; }
+    .scanner-ui { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+    .scanner-frame { width: 240px; height: 240px; position: relative; }
+    .scanner-frame::before, .scanner-frame::after, .scanner-frame > span::before, .scanner-frame > span::after { content: ''; position: absolute; width: 32px; height: 32px; border-color: white; border-style: solid; }
+    .scanner-frame::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+    .scanner-frame::after { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+    .scanner-frame > span::before { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+    .scanner-frame > span::after { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+    .scanner-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); animation: scan 2s linear infinite; box-shadow: 0 0 8px var(--accent); }
+    @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+    .scanner-hint { color: white; font-size: 14px; font-weight: 500; text-align: center; opacity: 0.8; }
+    .scanner-close { position: absolute; top: calc(env(safe-area-inset-top, 44px) + 16px); right: 20px; width: 40px; height: 40px; background: rgba(255,255,255,0.15); border-radius: 50%; border: none; color: white; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+
+    .toast { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg3); color: var(--text); padding: 12px 20px; border-radius: 50px; font-size: 14px; font-weight: 500; z-index: 300; opacity: 0; transition: opacity 0.3s, transform 0.3s; white-space: nowrap; border: 1px solid var(--border); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.error { border-color: var(--danger); color: var(--danger); }
+
+    .logout-btn { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--danger); font-family: 'Mulish', sans-serif; font-size: 14px; font-weight: 600; padding: 14px; cursor: pointer; width: 100%; }
+    .logout-btn:active { background: rgba(226,85,85,0.1); }
+
+    .loading-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 400; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
+    .loading-overlay.hidden { display: none; }
+    .loading-logo { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700; text-align: center; line-height: 1.4; }
+    .spinner { width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .mc-code-input { font-family: 'Unbounded', sans-serif; font-size: 22px; letter-spacing: 4px; text-transform: uppercase; text-align: center; }
+  </style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-logo">Арт пространство<br>Передвижника</div>
+  <div class="spinner"></div>
+</div>
+
+<div id="app">
+  <div class="status-bar"></div>
+  <div class="header">
+    <div class="header-title">Арт пространство<br>Передвижника</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="home-welcome">
+      <div class="welcome-title">Добро пожаловать<br>в Передвижник!</div>
+
+      <div class="timer-block" id="timer-block">
+        <div class="timer-header">
+          <div class="timer-label">Время в пространстве</div>
+          <div class="timer-status" id="timer-status">В пространстве</div>
+        </div>
+        <div class="timer-time" id="timer-display">05:00:00</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:100%"></div></div>
+        <div class="timer-checkin-time" id="checkin-time-label"></div>
+      </div>
+
+      <div class="week-limit-block" id="week-limit-block">
+        <div class="week-limit-label">Лимит на неделю</div>
+        <div class="week-days" id="week-days"></div>
+        <div class="week-limit-text" id="week-limit-text"></div>
+      </div>
+
+      <div class="limit-expired" id="limit-expired">
+        <div class="limit-expired-icon">🚫</div>
+        <div class="limit-expired-title">Лимит исчерпан</div>
+        <div class="limit-expired-text">На этой неделе твой лимит посещений закончился. Приходи на следующей неделе!</div>
+      </div>
+
+      <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;">
+        <button class="btn-main" id="checkin-btn" onclick="handleCheckin()">Я тут! (Сканировать QR)</button>
+        <button class="btn-link" id="masterclass-btn" onclick="showMasterclassModal()">Я на мастер-классе →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCOUNT -->
+  <div class="page" id="page-account">
+    <div style="display:flex;flex-direction:column;gap:16px;padding-bottom:20px;padding-top:8px;">
+      <div class="account-header">
+        <div class="account-avatar" id="account-avatar">?</div>
+        <div>
+          <div class="account-name" id="account-name">—</div>
+          <div class="account-email" id="account-email">—</div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">Статистика</div>
+        <div class="stats-row">
+          <div class="stat-item"><div class="stat-value" id="stat-visits">0</div><div class="stat-label">Визитов</div></div>
+          <div class="stat-item"><div class="stat-value" id="stat-days-left">—</div><div class="stat-label">Дней / нед</div></div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">Данные аккаунта</div>
+        <input class="input-field" id="edit-fio" placeholder="ФИО">
+        <input class="input-field" id="edit-email" placeholder="Почта" type="email">
+        <input class="input-field" id="edit-phone" placeholder="Номер телефона" type="tel">
+        <input class="input-field" id="edit-vk" placeholder="Ссылка VK">
+        <div class="error-msg" id="edit-error"></div>
+        <button class="btn-main primary" onclick="saveAccountData()">Изменить данные</button>
+        <div class="consent-text">Изменяя данные, вы соглашаетесь с <a href="#" onclick="event.preventDefault();showModal("modal-privacy")">политикой обработки персональных данных</a></div>
+      </div>
+      <button class="logout-btn" onclick="logout()">Выйти из аккаунта</button>
+      <div style="height:8px;"></div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="bottom-nav">
+    <div class="nav-pill">
+      <div class="nav-item active" id="nav-home" onclick="switchTab('home')">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 9.5L12 3L21 9.5V20C21 20.55 20.55 21 20 21H15V15H9V21H4C3.45 21 3 20.55 3 20V9.5Z" fill="currentColor"/></svg>
+        Главная
+      </div>
+      <div class="nav-item" id="nav-account" onclick="switchTab('account')">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20C4 16.69 7.58 14 12 14C16.42 14 20 16.69 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Аккаунт
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="modal-auth">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Важная информация</div>
+    <div class="modal-text">Для того чтобы посещать наше арт-пространство, вам нужно пройти короткую регистрацию.</div>
+    <button class="btn-main primary" onclick="showModal('modal-register')">Зарегистрироваться</button>
+    <button class="btn-main" onclick="showModal('modal-login')">У меня уже есть аккаунт, войти</button>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="modal-register">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Регистрация</div>
+    <div class="form-group">
+      <input class="input-field" id="reg-fio" placeholder="ФИО" autocomplete="name">
+      <input class="input-field" id="reg-email" placeholder="Почта" type="email" autocomplete="email">
+      <input class="input-field" id="reg-phone" placeholder="Номер телефона" type="tel" autocomplete="tel">
+      <input class="input-field" id="reg-vk" placeholder="Ссылка на VK (необязательно)">
+      <input class="input-field" id="reg-password" placeholder="Придумайте пароль" type="password">
+      <input class="input-field" id="reg-password2" placeholder="Повторите пароль" type="password">
+    </div>
+    <div class="consent-text">Регистрируясь, вы соглашаетесь с <a href="#" onclick="event.preventDefault();showModal("modal-privacy")">политикой обработки персональных данных</a> и даёте согласие на обработку ваших личных данных.</div>
+    <div class="error-msg" id="reg-error"></div>
+    <button class="btn-main primary" id="reg-btn" onclick="doRegister()">Создать аккаунт</button>
+    <button class="btn-link" onclick="showModal('modal-login')">Уже есть аккаунт? Войти</button>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="modal-login">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Вход</div>
+    <div class="form-group">
+      <input class="input-field" id="login-id" placeholder="Телефон или почта" autocomplete="username">
+      <input class="input-field" id="login-pass" placeholder="Пароль" type="password" autocomplete="current-password">
+    </div>
+    <div class="error-msg" id="login-error"></div>
+    <button class="btn-main primary" id="login-btn" onclick="doLogin()">Войти</button>
+    <button class="btn-link" onclick="showModal('modal-register')">Ещё нет аккаунта? Зарегистрироваться</button>
+  </div>
+</div>
+
+<!-- MASTERCLASS MODAL -->
+<div class="modal-overlay" id="modal-mc">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Мастер-класс</div>
+    <div class="modal-text">Введи код из расписания или полученный от организатора.</div>
+    <input class="input-field mc-code-input" id="mc-code" placeholder="КОД" autocomplete="off" maxlength="8">
+    <div class="error-msg" id="mc-error"></div>
+    <button class="btn-main primary" onclick="doMasterclassCheckin()">Подтвердить</button>
+    <button class="btn-link" onclick="closeAllModals()">Отмена</button>
+  </div>
+</div>
+
+
+<!-- PRIVACY MODAL -->
+<div class="modal-overlay" id="modal-privacy">
+  <div class="modal" style="max-height:85vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Политика обработки персональных данных</div>
+    <div style="font-size:13px;color:var(--text2);line-height:1.8;display:flex;flex-direction:column;gap:12px;">
+      <p><b style="color:var(--text)">1. Общие положения</b><br>
+      Настоящая политика определяет порядок обработки персональных данных посетителей Арт-пространства Передвижника (далее — Пространство), расположенного по адресу: г. Москва, Винзавод, 4-й Сыромятнический пер., д. 1.</p>
+      <p><b style="color:var(--text)">2. Какие данные мы собираем</b><br>
+      ФИО, адрес электронной почты, номер телефона, ссылка на профиль ВКонтакте (необязательно), данные о посещениях (дата, время, продолжительность).</p>
+      <p><b style="color:var(--text)">3. Цели обработки</b><br>
+      Учёт и ограничение посещений пространства, уведомление об окончании времени сессии, организация мастер-классов и мероприятий.</p>
+      <p><b style="color:var(--text)">4. Правовое основание</b><br>
+      Обработка осуществляется на основании согласия субъекта персональных данных в соответствии с Федеральным законом № 152-ФЗ «О персональных данных».</p>
+      <p><b style="color:var(--text)">5. Хранение данных</b><br>
+      Данные хранятся на защищённых серверах Google (Google Sheets). Доступ к данным имеет только администрация Пространства. Данные не передаются третьим лицам.</p>
+      <p><b style="color:var(--text)">6. Срок хранения</b><br>
+      Данные хранятся в течение 1 года с момента последнего посещения. По запросу пользователя данные могут быть удалены.</p>
+      <p><b style="color:var(--text)">7. Права пользователя</b><br>
+      Вы вправе запросить доступ к своим данным, их исправление или удаление. Для этого обратитесь к администратору Пространства.</p>
+      <p><b style="color:var(--text)">8. Контакты</b><br>
+      По вопросам обработки персональных данных: администрация Арт-пространства Передвижника, Винзавод, Москва.</p>
+    </div>
+    <button class="btn-main" onclick="closeAllModals()" style="margin-top:8px;">Закрыть</button>
+  </div>
+</div>
+
+<!-- QR SCANNER -->
+<div class="scanner-overlay" id="scanner-overlay">
+  <video id="qr-video" playsinline muted autoplay></video>
+  <div class="scanner-ui">
+    <div class="scanner-frame"><span></span><div class="scanner-line"></div></div>
+    <div class="scanner-hint">Наведи камеру на QR-код</div>
+  </div>
+  <button class="scanner-close" onclick="closeScanner()">✕</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// jsQR inline check - loaded from head
+const API = 'https://script.google.com/macros/s/AKfycbwUYraWg7FDMrs-5caVymSYVMNc2oTZcDLuMweuXK2qRmrj200M2JtjcQaAt58z2N4GsQ/exec';
+const VALID_QR = 'PEREDVIZHNIK_CHECKIN_2024';
+
+let currentUser = null;
+let timerInterval = null;
+let scannerStream = null;
+let scannerActive = false;
+let scanCanvas = null;
+let scanCtx = null;
+let weeklyLimit = 3;
+let sessionHours = 5;
+let warnMinutes = 30;
+
+async function api(data) {
+  const res = await fetch(API, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
+  return res.json();
+}
+
+// INIT
+window.addEventListener('load', async () => {
+  currentUser = JSON.parse(localStorage.getItem('pv_user') || 'null');
+  if (currentUser) {
+    await loadUserState();
+  } else {
+    hideLoading();
+    showModal('modal-auth');
+  }
+  requestNotificationPermission();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+});
+
+async function loadUserState() {
+  try {
+    const res = await api({ action: 'getVisits', userId: currentUser.id });
+    if (res.ok) {
+      weeklyLimit = res.weeklyLimit || 3;
+      sessionHours = res.sessionHours || 5;
+      currentUser._state = res;
+      localStorage.setItem('pv_user', JSON.stringify(currentUser));
+    }
+  } catch(e) {}
+  hideLoading();
+  renderHome();
+  renderAccount();
+}
+
+function hideLoading() {
+  document.getElementById('loading-overlay').classList.add('hidden');
+}
+
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+// TABS
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+  if (tab === 'account') renderAccount();
+}
+
+// MODALS
+function showModal(id) { closeAllModals(); document.getElementById(id).classList.add('active'); }
+function closeAllModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); }
+
+// AUTH
+async function doRegister() {
+  const fio = document.getElementById('reg-fio').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const vk = document.getElementById('reg-vk').value.trim();
+  const pass = document.getElementById('reg-password').value;
+  const pass2 = document.getElementById('reg-password2').value;
+  const errEl = document.getElementById('reg-error');
+  errEl.textContent = '';
+
+  if (!fio || !email || !phone || !pass) { errEl.textContent = 'Заполни все обязательные поля'; return; }
+  if (pass.length < 6) { errEl.textContent = 'Пароль — минимум 6 символов'; return; }
+  if (pass !== pass2) { errEl.textContent = 'Пароли не совпадают'; return; }
+
+  const btn = document.getElementById('reg-btn');
+  btn.textContent = '...'; btn.disabled = true;
+
+  try {
+    const res = await api({ action: 'register', fio, email, phone, vk, password: btoa(pass) });
+    if (res.error === 'email_exists') { errEl.textContent = 'Этот email уже зарегистрирован'; return; }
+    if (res.error === 'phone_exists') { errEl.textContent = 'Этот телефон уже зарегистрирован'; return; }
+    if (!res.ok) { errEl.textContent = 'Ошибка. Попробуй ещё раз'; return; }
+
+    currentUser = res;
+    localStorage.setItem('pv_user', JSON.stringify(currentUser));
+    closeAllModals();
+    await loadUserState();
+    showToast('Добро пожаловать, ' + fio.split(' ')[0] + '!', 'success');
+  } catch(e) {
+    errEl.textContent = 'Нет соединения. Проверь интернет';
+  } finally {
+    btn.textContent = 'Создать аккаунт'; btn.disabled = false;
+  }
+}
+
+async function doLogin() {
+  const login = document.getElementById('login-id').value.trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+
+  if (!login || !pass) { errEl.textContent = 'Заполни все поля'; return; }
+
+  const btn = document.getElementById('login-btn');
+  btn.textContent = '...'; btn.disabled = true;
+
+  try {
+    const res = await api({ action: 'login', login, password: btoa(pass) });
+    if (res.error === 'invalid_credentials') { errEl.textContent = 'Неверный логин или пароль'; return; }
+    if (!res.ok) { errEl.textContent = 'Ошибка. Попробуй ещё раз'; return; }
+
+    currentUser = res;
+    localStorage.setItem('pv_user', JSON.stringify(currentUser));
+    closeAllModals();
+    await loadUserState();
+    showToast('С возвращением, ' + res.fio.split(' ')[0] + '!', 'success');
+  } catch(e) {
+    errEl.textContent = 'Нет соединения. Проверь интернет';
+  } finally {
+    btn.textContent = 'Войти'; btn.disabled = false;
+  }
+}
+
+function logout() {
+  if (!confirm('Выйти из аккаунта?')) return;
+  clearInterval(timerInterval);
+  currentUser = null;
+  localStorage.removeItem('pv_user');
+  showModal('modal-auth');
+  document.getElementById('timer-block').classList.remove('visible');
+  document.getElementById('week-limit-block').classList.remove('visible');
+  document.getElementById('limit-expired').classList.remove('visible');
+}
+
+async function saveAccountData() {
+  if (!currentUser) return;
+  const fio = document.getElementById('edit-fio').value.trim();
+  const email = document.getElementById('edit-email').value.trim().toLowerCase();
+  const phone = document.getElementById('edit-phone').value.trim();
+  const vk = document.getElementById('edit-vk').value.trim();
+  const errEl = document.getElementById('edit-error');
+
+  if (!fio || !email || !phone) { errEl.textContent = 'Заполни обязательные поля'; return; }
+  errEl.textContent = '';
+
+  try {
+    const res = await api({ action: 'updateUser', id: currentUser.id, fio, email, phone, vk });
+    if (res.ok) {
+      currentUser = { ...currentUser, fio, email, phone, vk };
+      localStorage.setItem('pv_user', JSON.stringify(currentUser));
+      renderAccount();
+      showToast('Данные сохранены', 'success');
+    }
+  } catch(e) {
+    errEl.textContent = 'Нет соединения';
+  }
+}
+
+// RENDER HOME
+function renderHome() {
+  if (!currentUser) return;
+  const state = currentUser._state || {};
+  const session = state.activeSession;
+  const daysUsed = state.daysUsed || 0;
+  const limit = state.weeklyLimit || weeklyLimit;
+
+  clearInterval(timerInterval);
+
+  const timerBlock = document.getElementById('timer-block');
+  const weekBlock = document.getElementById('week-limit-block');
+  const limitExpired = document.getElementById('limit-expired');
+  const checkinBtn = document.getElementById('checkin-btn');
+  const mcBtn = document.getElementById('masterclass-btn');
+
+  if (session) {
+    timerBlock.classList.add('visible');
+    weekBlock.classList.remove('visible');
+    limitExpired.classList.remove('visible');
+    checkinBtn.style.display = 'none';
+    mcBtn.style.display = 'none';
+    startTimer(session);
+  } else {
+    timerBlock.classList.remove('visible');
+    checkinBtn.style.display = 'block';
+    mcBtn.style.display = 'block';
+
+    if (daysUsed >= limit) {
+      limitExpired.classList.add('visible');
+      weekBlock.classList.remove('visible');
+      checkinBtn.disabled = true;
+    } else {
+      limitExpired.classList.remove('visible');
+      weekBlock.classList.add('visible');
+      checkinBtn.disabled = false;
+      renderWeekBlock(daysUsed, limit);
+    }
+  }
+}
+
+function renderWeekBlock(daysUsed, limit) {
+  const daysEl = document.getElementById('week-days');
+  const textEl = document.getElementById('week-limit-text');
+  daysEl.innerHTML = '';
+  for (let i = 0; i < limit; i++) {
+    const d = document.createElement('div');
+    d.className = 'week-day' + (i < daysUsed ? ' used' : '');
+    daysEl.appendChild(d);
+  }
+  const left = limit - daysUsed;
+  textEl.innerHTML = `Осталось <span>${left} из ${limit} дней</span> на этой неделе`;
+}
+
+function renderAccount() {
+  if (!currentUser) return;
+  const name = currentUser.fio || '';
+  const state = currentUser._state || {};
+  document.getElementById('account-avatar').textContent = name.charAt(0).toUpperCase() || '?';
+  document.getElementById('account-name').textContent = name || '—';
+  document.getElementById('account-email').textContent = currentUser.email || '—';
+  document.getElementById('edit-fio').value = currentUser.fio || '';
+  document.getElementById('edit-email').value = currentUser.email || '';
+  document.getElementById('edit-phone').value = currentUser.phone || '';
+  document.getElementById('edit-vk').value = currentUser.vk || '';
+  document.getElementById('stat-visits').textContent = state.totalVisits || 0;
+  const limit = state.weeklyLimit || weeklyLimit;
+  const daysUsed = state.daysUsed || 0;
+  document.getElementById('stat-days-left').textContent = Math.max(0, limit - daysUsed);
+}
+
+// TIMER
+function startTimer(session) {
+  const checkinTime = new Date(session.checkinTime);
+  const totalSec = session.totalSeconds;
+  const timerDisplay = document.getElementById('timer-display');
+  const progressFill = document.getElementById('progress-fill');
+  const timerStatus = document.getElementById('timer-status');
+  const checkinLabel = document.getElementById('checkin-time-label');
+
+  checkinLabel.textContent = 'Отметился в ' + checkinTime.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  let warnNotified = false;
+
+  function tick() {
+    const elapsed = Math.floor((Date.now() - checkinTime) / 1000);
+    const remaining = Math.max(0, totalSec - elapsed);
+
+    if (remaining <= 0) {
+      clearInterval(timerInterval);
+      if (currentUser._state) currentUser._state.activeSession = null;
+      localStorage.setItem('pv_user', JSON.stringify(currentUser));
+      showToast('Время вышло! Хорошего дня 👋', 'success');
+      renderHome();
+      return;
+    }
+
+    const h = Math.floor(remaining / 3600);
+    const m = Math.floor((remaining % 3600) / 60);
+    const s = remaining % 60;
+    timerDisplay.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+    const pct = (remaining / totalSec) * 100;
+    progressFill.style.width = pct + '%';
+
+    const warnSec = warnMinutes * 60;
+    if (remaining <= warnSec) {
+      timerDisplay.className = 'timer-time danger';
+      progressFill.className = 'progress-fill danger';
+      timerStatus.textContent = 'Пора заканчивать!';
+      timerStatus.className = 'timer-status danger';
+      if (!warnNotified) {
+        warnNotified = true;
+        sendNotification('Передвижник', `Осталось ${warnMinutes} минут. Пора заканчивать!`);
+      }
+    } else if (remaining <= warnSec * 2) {
+      timerDisplay.className = 'timer-time warn';
+      progressFill.className = 'progress-fill warn';
+      timerStatus.textContent = 'Скоро конец';
+      timerStatus.className = 'timer-status warn';
+    }
+  }
+
+  tick();
+  timerInterval = setInterval(tick, 1000);
+  scheduleNotification(totalSec, checkinTime);
+}
+
+function scheduleNotification(totalSec, checkinTime) {
+  const warnSec = warnMinutes * 60;
+  const elapsed = Math.floor((Date.now() - checkinTime) / 1000);
+  const remaining = totalSec - elapsed;
+  const delay = (remaining - warnSec) * 1000;
+  if (delay > 0) {
+    setTimeout(() => sendNotification('Передвижник', `Осталось ${warnMinutes} минут. Пора заканчивать!`), delay);
+  }
+}
+
+function sendNotification(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body, icon: '/icon-192.png' });
+  }
+}
+
+// CHECKIN
+function handleCheckin() {
+  if (!currentUser) { showModal('modal-auth'); return; }
+  openScanner();
+}
+
+function showMasterclassModal() {
+  if (!currentUser) { showModal('modal-auth'); return; }
+  document.getElementById('mc-code').value = '';
+  document.getElementById('mc-error').textContent = '';
+  showModal('modal-mc');
+}
+
+async function doMasterclassCheckin() {
+  const code = document.getElementById('mc-code').value.trim().toUpperCase();
+  const errEl = document.getElementById('mc-error');
+  if (!code) { errEl.textContent = 'Введи код'; return; }
+
+  try {
+    const schedRes = await api({ action: 'getSchedule' });
+    if (!schedRes.ok) { errEl.textContent = 'Ошибка загрузки расписания'; return; }
+
+    const now = new Date();
+    const todayStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+    const entry = schedRes.schedule.find(e => {
+      if (e.code !== code) return false;
+      // Сравниваем дату как строку чтобы избежать проблем с timezone
+      const entryDateStr = String(e.date).slice(0, 10);
+      if (entryDateStr !== todayStr) return false;
+      const [sh, sm] = String(e.startTime).split(':').map(Number);
+      const [eh, em] = String(e.endTime).split(':').map(Number);
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const startMinutes = sh * 60 + sm;
+      const endMinutes = eh * 60 + em;
+      return nowMinutes >= startMinutes && nowMinutes <= endMinutes;
+    });
+
+    if (!entry) { errEl.textContent = 'Неверный код или мастер-класс сейчас не идёт'; return; }
+
+    const res = await api({
+      action: 'checkin',
+      userId: currentUser.id,
+      userName: currentUser.fio,
+      userEmail: currentUser.email,
+      userPhone: currentUser.phone,
+      isMasterclass: true,
+      durationHours: entry.durationHours || 2
+    });
+
+    if (!res.ok) { errEl.textContent = 'Ошибка при регистрации'; return; }
+
+    if (!currentUser._state) currentUser._state = {};
+    currentUser._state.activeSession = {
+      visitId: res.visitId,
+      checkinTime: res.checkinTime,
+      totalSeconds: res.totalSeconds,
+      isMasterclass: true
+    };
+    localStorage.setItem('pv_user', JSON.stringify(currentUser));
+    closeAllModals();
+    renderHome();
+    showToast('Добро пожаловать на мастер-класс!', 'success');
+  } catch(e) {
+    errEl.textContent = 'Нет соединения';
+  }
+}
+
+// QR SCANNER
+let scanInterval = null;
+
+function openScanner() {
+  document.getElementById('scanner-overlay').classList.add('active');
+  scannerActive = true;
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } })
+    .then(stream => {
+      scannerStream = stream;
+      const video = document.getElementById('qr-video');
+      video.srcObject = stream;
+      video.play();
+      if (!scanCanvas) { scanCanvas = document.createElement('canvas'); scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true }); }
+      video.addEventListener('loadeddata', () => { scanInterval = setInterval(scanFrame, 200); }, { once: true });
+    })
+    .catch(() => { closeScanner(); showToast('Нет доступа к камере', 'error'); });
+}
+
+function scanFrame() {
+  if (!scannerActive) return;
+  const video = document.getElementById('qr-video');
+  if (video.readyState !== video.HAVE_ENOUGH_DATA || video.videoWidth === 0) return;
+  scanCanvas.width = video.videoWidth;
+  scanCanvas.height = video.videoHeight;
+  scanCtx.drawImage(video, 0, 0);
+  const imageData = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+  if (typeof jsQR === 'undefined') return;
+  const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+  if (code && code.data) handleQRResult(code.data);
+}
+
+async function handleQRResult(data) {
+  closeScanner();
+  if (data !== VALID_QR) { showToast('Неверный QR-код', 'error'); return; }
+
+  try {
+    const res = await api({
+      action: 'checkin',
+      userId: currentUser.id,
+      userName: currentUser.fio,
+      userEmail: currentUser.email,
+      userPhone: currentUser.phone,
+      isMasterclass: false
+    });
+
+    if (res.error === 'already_active') { showToast('Ты уже отметился сегодня', 'error'); return; }
+    if (res.error === 'limit_reached') { showToast('Лимит на неделю исчерпан', 'error'); return; }
+    if (!res.ok) { showToast('Ошибка при регистрации', 'error'); return; }
+
+    if (!currentUser._state) currentUser._state = {};
+    currentUser._state.activeSession = {
+      visitId: res.visitId,
+      checkinTime: res.checkinTime,
+      totalSeconds: res.totalSeconds,
+      isMasterclass: false
+    };
+    currentUser._state.daysUsed = (currentUser._state.daysUsed || 0) + 1;
+    localStorage.setItem('pv_user', JSON.stringify(currentUser));
+    renderHome();
+    showToast('Отметился! Приятного времяпровождения', 'success');
+  } catch(e) {
+    showToast('Нет соединения', 'error');
+  }
+}
+
+function closeScanner() {
+  scannerActive = false;
+  if (scanInterval) { clearInterval(scanInterval); scanInterval = null; }
+  document.getElementById('scanner-overlay').classList.remove('active');
+  if (scannerStream) { scannerStream.getTracks().forEach(t => t.stop()); scannerStream = null; }
+}
+
+// TOAST
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
